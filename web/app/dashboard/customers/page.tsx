@@ -86,8 +86,8 @@ export default function CustomersPage() {
             return (
               <tr key={customer.id}>
                 <td className="px-4 py-3 font-medium text-slate-900">{customer.fullName}</td>
-                <td className="px-4 py-3 font-mono text-xs text-slate-600">{customer.phone}</td>
-                <td className="px-4 py-3 font-mono text-xs text-slate-600">{card?.cardNumber ?? "—"}</td>
+                <td className="px-4 py-3 font-mono text-xs text-slate-600" dir="ltr">{customer.phone}</td>
+                <td className="px-4 py-3 font-mono text-xs text-slate-600" dir="ltr">{card?.cardNumber ?? "—"}</td>
                 <td className="px-4 py-3">{card?.stampsBalance ?? 0}</td>
                 <td className="px-4 py-3">{card?.pointsBalance ?? 0}</td>
                 <td className="px-4 py-3">{card?.visitsCount ?? 0}</td>
@@ -130,7 +130,7 @@ export default function CustomersPage() {
                   <td className="px-4 py-3 text-slate-600">
                     {entry.stampsBalanceAfter} / {entry.pointsBalanceAfter}
                   </td>
-                  <td className="px-4 py-3 text-xs text-slate-500">
+                  <td className="px-4 py-3 text-xs text-slate-500" dir="ltr">
                     {new Date(entry.occurredAt).toLocaleString()}
                   </td>
                 </tr>

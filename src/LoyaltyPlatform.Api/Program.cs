@@ -134,6 +134,17 @@ app.UseAuthorization();
 
 app.MapControllers();
 
+// Development convenience only: SQLite has no migrations in this project (the migration targets
+// PostgreSQL), so the schema is created on start when the app runs on SQLite in Development.
+// The PostgreSQL path is untouched: it still expects `dotnet ef database update`.
+if (app.Environment.IsDevelopment() &&
+    string.Equals(app.Configuration["Database:Provider"], "Sqlite", StringComparison.OrdinalIgnoreCase))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<LoyaltyPlatform.Infrastructure.Persistence.AppDbContext>()
+        .Database.EnsureCreated();
+}
+
 app.MapGet("/health", () => Results.Ok(new
 {
     status = "ok",

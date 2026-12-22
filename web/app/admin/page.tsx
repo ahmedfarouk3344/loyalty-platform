@@ -66,7 +66,7 @@ export default function AdminPage() {
                 <td className="px-4 py-3 text-slate-600">{tenant.planCode}</td>
                 <td className="px-4 py-3">{tenant.customers}</td>
                 <td className="px-4 py-3 text-slate-600">{tenant.status}</td>
-                <td className="px-4 py-3 text-xs text-slate-500">
+                <td className="px-4 py-3 text-xs text-slate-500" dir="ltr">
                   {new Date(tenant.createdAt).toLocaleDateString()}
                 </td>
               </tr>

@@ -274,6 +274,8 @@ export default function ScanPage() {
                   onChange={(event) => setManual(event.target.value)}
                   autoComplete="off"
                   placeholder="CARD000001"
+                  dir="ltr"
+                  className="text-start"
                 />
               </Field>
               <Button type="submit" full disabled={busy !== null || !manual.trim()}>

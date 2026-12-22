@@ -144,6 +144,8 @@ export function JoinClient({ slug }: { slug: string }) {
                   value={phone}
                   onChange={(event) => setPhone(event.target.value)}
                   autoComplete="tel"
+                  dir="ltr"
+                  className="text-start"
                 />
               </Field>
 

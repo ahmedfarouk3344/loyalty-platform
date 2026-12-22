@@ -63,7 +63,7 @@ export default function OverviewPage() {
             {customers.slice(0, 10).map((customer) => (
               <tr key={customer.id}>
                 <td className="px-4 py-3 font-medium text-slate-900">{customer.fullName}</td>
-                <td className="px-4 py-3 font-mono text-xs text-slate-600">{customer.phone}</td>
+                <td className="px-4 py-3 font-mono text-xs text-slate-600" dir="ltr">{customer.phone}</td>
                 <td className="px-4 py-3 font-mono text-xs text-slate-600">
                   {customer.cards[0]?.cardNumber ?? "—"}
                 </td>
