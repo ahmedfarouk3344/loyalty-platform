@@ -25,7 +25,8 @@ public static class DependencyInjection
     public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
     {
         var provider = configuration["Database:Provider"] ?? "Postgres";
-        var connectionString = configuration.GetConnectionString("Default");
+        // Hosted providers hand out a URI; Npgsql only reads the keyword form.
+        var connectionString = PostgresConnectionString.Normalize(configuration.GetConnectionString("Default"));
 
         services.AddDbContext<AppDbContext>(options =>
         {
