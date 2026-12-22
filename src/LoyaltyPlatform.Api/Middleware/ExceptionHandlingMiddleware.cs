@@ -12,11 +12,17 @@ public sealed class ExceptionHandlingMiddleware
 {
     private readonly RequestDelegate _next;
     private readonly ILogger<ExceptionHandlingMiddleware> _logger;
+    private readonly bool _exposeDetails;
 
-    public ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
+    public ExceptionHandlingMiddleware(
+        RequestDelegate next,
+        ILogger<ExceptionHandlingMiddleware> logger,
+        IHostEnvironment environment)
     {
         _next = next;
         _logger = logger;
+        // Full detail in Development and Testing only; production responses stay opaque.
+        _exposeDetails = environment.IsDevelopment() || environment.IsEnvironment("Testing");
     }
 
     public async Task InvokeAsync(HttpContext context)
@@ -41,7 +47,9 @@ public sealed class ExceptionHandlingMiddleware
         {
             _logger.LogError(ex, "Unhandled error on {Method} {Path}", context.Request.Method, context.Request.Path);
             await WriteAsync(context, StatusCodes.Status500InternalServerError, "internal_error",
-                "Something went wrong. The error has been logged.");
+                _exposeDetails
+                    ? $"{ex.GetType().Name}: {ex.Message} | inner: {ex.InnerException?.Message}"
+                    : "Something went wrong. The error has been logged.");
         }
     }
 
@@ -66,6 +74,11 @@ public sealed class ExceptionHandlingMiddleware
         "email_taken" => StatusCodes.Status409Conflict,
         "slug_taken" => StatusCodes.Status409Conflict,
         "phone_taken" => StatusCodes.Status409Conflict,
+        "branch_code_taken" => StatusCodes.Status409Conflict,
+        "employee_code_taken" => StatusCodes.Status409Conflict,
+        "program_name_taken" => StatusCodes.Status409Conflict,
+        "rule_code_taken" => StatusCodes.Status409Conflict,
+        "invalid_qr" => StatusCodes.Status400BadRequest,
         "duplicate_scan" => StatusCodes.Status409Conflict,
         _ => StatusCodes.Status400BadRequest
     };

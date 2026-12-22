@@ -127,6 +127,10 @@ public class AppDbContext : IdentityDbContext<User, Role, Guid>
         builder.Entity<Role>(e =>
         {
             e.Property(x => x.Description).HasMaxLength(256);
+
+            // Identity ships a global unique index on NormalizedName. Every tenant needs its own
+            // "Owner" and "Staff", so that index has to be relaxed and replaced with a per-tenant one.
+            e.HasIndex(x => x.NormalizedName).IsUnique(false);
             e.HasIndex(x => new { x.TenantId, x.NormalizedName }).IsUnique();
         });
 
@@ -368,6 +372,29 @@ public class AppDbContext : IdentityDbContext<User, Role, Guid>
         });
 
         ApplyTenantFilters(builder);
+        ApplySqliteConversions(builder);
+    }
+
+    /// <summary>
+    /// SQLite has no native DateTimeOffset and cannot sort or compare it, which would break every
+    /// "newest first" query. The binary converter stores it as a sortable integer. This only runs
+    /// for the SQLite provider used by the test suite; PostgreSQL keeps real timestamptz columns.
+    /// </summary>
+    private void ApplySqliteConversions(ModelBuilder builder)
+    {
+        if (!Database.IsSqlite())
+            return;
+
+        var converter = new Microsoft.EntityFrameworkCore.Storage.ValueConversion.DateTimeOffsetToBinaryConverter();
+
+        foreach (var entityType in builder.Model.GetEntityTypes())
+        {
+            foreach (var property in entityType.GetProperties())
+            {
+                if (property.ClrType == typeof(DateTimeOffset) || property.ClrType == typeof(DateTimeOffset?))
+                    property.SetValueConverter(converter);
+            }
+        }
     }
 
     /// <summary>

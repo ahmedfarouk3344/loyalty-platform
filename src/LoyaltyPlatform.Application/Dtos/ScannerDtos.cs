@@ -51,6 +51,7 @@ public sealed class RedeemRequest
 {
     public string? Token { get; set; }
 
+    /// <summary>Manual fallback when the customer's screen cannot be scanned.</summary>
     public string? CardNumber { get; set; }
 
     [Required]

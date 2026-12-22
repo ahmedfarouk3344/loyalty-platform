@@ -91,7 +91,7 @@ public sealed class ScannerController : ControllerBase
     [Authorize(Policy = PermissionPolicyProvider.Prefix + PermissionCatalog.ScannerRedeem)]
     public async Task<ActionResult<OperationResponse>> Redeem(RedeemRequest request, CancellationToken cancellationToken)
     {
-        var cardNumber = await ResolveCardAsync(request.Token, null, cancellationToken);
+        var cardNumber = await ResolveCardAsync(request.Token, request.CardNumber, cancellationToken);
 
         var result = await _engine.RedeemAsync(new LoyaltyOperationRequest
         {
