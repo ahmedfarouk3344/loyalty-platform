@@ -515,6 +515,16 @@ public sealed class LoyaltyEngine : ILoyaltyEngine
     private async Task<bool> TryCommitAsync(Action addEntries, CustomerCard card, CancellationToken cancellationToken)
     {
         var ownsTransaction = _db.Database.CurrentTransaction is null;
+
+        // The provider registers a retrying execution strategy (Npgsql does in production), and such a
+        // strategy refuses a user-initiated transaction unless the work runs inside the strategy it
+        // hands out. Without this the whole earn path throws InvalidOperationException against Postgres.
+        var strategy = _db.Database.CreateExecutionStrategy();
+        return await strategy.ExecuteAsync(() => CommitInTransactionAsync(addEntries, ownsTransaction, cancellationToken));
+    }
+
+    private async Task<bool> CommitInTransactionAsync(Action addEntries, bool ownsTransaction, CancellationToken cancellationToken)
+    {
         var transaction = ownsTransaction ? await _db.Database.BeginTransactionAsync(cancellationToken) : null;
 
         try
