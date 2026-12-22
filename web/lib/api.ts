@@ -6,8 +6,15 @@
  * user's own access token.
  */
 
-export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "http://localhost:5000";
+// An environment variable set to an empty string still counts as "set" for ??, which silently
+// turns every call into a relative request to the frontend host. Treat blank as absent.
+const configuredApiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.trim();
+
+export const API_BASE_URL = (
+  configuredApiBaseUrl && configuredApiBaseUrl.length > 0
+    ? configuredApiBaseUrl
+    : "https://loyalty-platform-h45f.onrender.com"
+).replace(/\/$/, "");
 
 const ACCESS_TOKEN_KEY = "loyalty.accessToken";
 const REFRESH_TOKEN_KEY = "loyalty.refreshToken";

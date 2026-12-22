@@ -1,5 +1,6 @@
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Logging.Abstractions;
 using LoyaltyPlatform.Application.Abstractions;
 using LoyaltyPlatform.Domain.Entities;
@@ -43,7 +44,7 @@ public sealed class TestDatabase : IAsyncDisposable
 {
     private readonly SqliteConnection _connection;
 
-    public TestDatabase(Guid tenantId)
+    public TestDatabase(Guid tenantId, IExecutionStrategy? executionStrategy = null)
     {
         TenantId = tenantId;
         _connection = new SqliteConnection("Data Source=:memory:");
@@ -55,7 +56,14 @@ public sealed class TestDatabase : IAsyncDisposable
         User = new FakeCurrentUser { TenantId = tenantId };
 
         var options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite(_connection)
+            .UseSqlite(_connection, relational =>
+            {
+                if (executionStrategy is not null)
+                {
+                    // Mirrors what Npgsql registers in production: a strategy that reports retries.
+                    relational.ExecutionStrategy(_ => executionStrategy);
+                }
+            })
             .EnableSensitiveDataLogging()
             .Options;
 
@@ -168,5 +176,36 @@ public sealed class TestDatabase : IAsyncDisposable
     {
         await Context.DisposeAsync();
         await _connection.DisposeAsync();
+    }
+}
+
+/// <summary>
+/// Stands in for NpgsqlRetryingExecutionStrategy and counts how often the engine runs work through
+/// it. Npgsql refuses a user-initiated transaction started outside the strategy, which is exactly
+/// how every stamp call failed in production while the SQLite tests stayed green.
+/// </summary>
+public sealed class SpyRetryingExecutionStrategy : IExecutionStrategy
+{
+    public int Executions { get; private set; }
+
+    public bool RetriesOnFailure => true;
+
+    public TResult Execute<TState, TResult>(
+        TState state,
+        Func<DbContext, TState, TResult> operation,
+        Func<DbContext, TState, ExecutionResult<TResult>>? verifySucceeded)
+    {
+        Executions++;
+        return operation(null!, state);
+    }
+
+    public Task<TResult> ExecuteAsync<TState, TResult>(
+        TState state,
+        Func<DbContext, TState, CancellationToken, Task<TResult>> operation,
+        Func<DbContext, TState, CancellationToken, Task<ExecutionResult<TResult>>>? verifySucceeded,
+        CancellationToken cancellationToken = default)
+    {
+        Executions++;
+        return operation(null!, state, cancellationToken);
     }
 }
