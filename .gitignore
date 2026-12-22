@@ -7,6 +7,8 @@ obj/
 .env
 .env.*
 !.env.example
+# Production API base URL is public (it ships in the browser bundle), so it is committed.
+!.env.production
 *.db
 *.db-shm
 *.db-wal
