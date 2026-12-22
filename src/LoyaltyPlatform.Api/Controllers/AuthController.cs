@@ -23,6 +23,7 @@ public sealed class AuthController : ControllerBase
     private readonly ITenantContext _tenant;
     private readonly IClock _clock;
     private readonly TenantProvisioner _provisioner;
+    private readonly ICurrentUser _currentUser;
 
     public AuthController(
         AppDbContext db,
@@ -30,7 +31,8 @@ public sealed class AuthController : ControllerBase
         ITokenService tokens,
         ITenantContext tenant,
         IClock clock,
-        TenantProvisioner provisioner)
+        TenantProvisioner provisioner,
+        ICurrentUser currentUser)
     {
         _db = db;
         _users = users;
@@ -38,6 +40,7 @@ public sealed class AuthController : ControllerBase
         _tenant = tenant;
         _clock = clock;
         _provisioner = provisioner;
+        _currentUser = currentUser;
     }
 
     /// <summary>Creates a business, its owner and a working default loyalty program in one call.</summary>
@@ -133,6 +136,38 @@ public sealed class AuthController : ControllerBase
         var employee = await _db.Employees.FirstOrDefaultAsync(e => e.UserId == user.Id, cancellationToken);
 
         return Ok(await BuildAuthResponseAsync(user, roleNames, permissions, employee?.Id, employee?.BranchId, cancellationToken));
+    }
+
+    /// <summary>
+    /// Lets a signed-in user replace their own password. The old password must be presented, so a
+    /// stolen access token alone cannot lock the owner out, and every refresh token issued under the
+    /// old password is revoked.
+    /// </summary>
+    [HttpPost("change-password")]
+    [Authorize]
+    public async Task<IActionResult> ChangePassword(ChangePasswordRequest request, CancellationToken cancellationToken)
+    {
+        var userId = _currentUser.UserId;
+        var user = userId is null ? null : await _users.FindByIdAsync(userId.Value.ToString());
+        if (user is null)
+            throw DomainException.Forbidden("You are not signed in.");
+
+        var changed = await _users.ChangePasswordAsync(user, request.CurrentPassword, request.NewPassword);
+        if (!changed.Succeeded)
+            throw DomainException.Invalid("weak_password", string.Join(" ", changed.Errors.Select(e => e.Description)));
+
+        var live = await _db.RefreshTokens
+            .Where(t => t.UserId == user.Id && t.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var token in live)
+        {
+            token.RevokedAt = _clock.UtcNow;
+            token.RevokedReason = "password_changed";
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+        return NoContent();
     }
 
     [HttpPost("refresh")]

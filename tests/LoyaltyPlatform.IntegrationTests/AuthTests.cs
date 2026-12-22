@@ -50,6 +50,44 @@ public sealed class AuthTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task A_signed_in_user_can_replace_their_password_and_the_old_one_stops_working()
+    {
+        await Flow.SignedInTenantAsync(_factory, "auth-passchange", "owner@passchange.test");
+
+        var client = _factory.CreateApiClient();
+        var login = await client.PostAsJsonAsync("/api/auth/login", new
+        {
+            email = "owner@passchange.test",
+            password = Flow.OwnerPassword
+        });
+        Assert.Equal(HttpStatusCode.OK, login.StatusCode);
+        var auth = await login.ReadJsonAsync();
+        client.WithToken(auth.Str("accessToken")!);
+
+        const string NewPassword = "Rotated#Passw0rd2026";
+        var change = await client.PostAsJsonAsync("/api/auth/change-password", new
+        {
+            currentPassword = Flow.OwnerPassword,
+            newPassword = NewPassword
+        });
+        Assert.Equal(HttpStatusCode.NoContent, change.StatusCode);
+
+        var oldPassword = await _factory.CreateApiClient().PostAsJsonAsync("/api/auth/login", new
+        {
+            email = "owner@passchange.test",
+            password = Flow.OwnerPassword
+        });
+        Assert.Equal(HttpStatusCode.BadRequest, oldPassword.StatusCode);
+
+        var newPassword = await _factory.CreateApiClient().PostAsJsonAsync("/api/auth/login", new
+        {
+            email = "owner@passchange.test",
+            password = NewPassword
+        });
+        Assert.Equal(HttpStatusCode.OK, newPassword.StatusCode);
+    }
+
+    [Fact]
     public async Task A_wrong_password_is_rejected()
     {
         await Flow.SignedInTenantAsync(_factory, "auth-bad", "owner@authbad.test");

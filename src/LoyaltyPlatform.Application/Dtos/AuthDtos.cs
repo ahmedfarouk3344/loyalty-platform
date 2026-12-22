@@ -27,6 +27,15 @@ public sealed class RegisterTenantRequest
     public string TimeZone { get; set; } = "Africa/Cairo";
 }
 
+public sealed class ChangePasswordRequest
+{
+    [Required]
+    public string CurrentPassword { get; set; } = string.Empty;
+
+    [Required, StringLength(128, MinimumLength = 10)]
+    public string NewPassword { get; set; } = string.Empty;
+}
+
 public sealed class LoginRequest
 {
     [Required, EmailAddress]
