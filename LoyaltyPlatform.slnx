@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LoyaltyPlatform.Api/LoyaltyPlatform.Api.csproj" />
+    <Project Path="src/LoyaltyPlatform.Application/LoyaltyPlatform.Application.csproj" />
+    <Project Path="src/LoyaltyPlatform.Domain/LoyaltyPlatform.Domain.csproj" />
+    <Project Path="src/LoyaltyPlatform.Infrastructure/LoyaltyPlatform.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LoyaltyPlatform.IntegrationTests/LoyaltyPlatform.IntegrationTests.csproj" />
+    <Project Path="tests/LoyaltyPlatform.UnitTests/LoyaltyPlatform.UnitTests.csproj" />
+  </Folder>
+</Solution>
